@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Division Box Method</title>
+<style>
+  /* ===== Shared look from the Long Division / Multiplication guides ===== */
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    max-width: 700px; margin: 0 auto; padding: 16px;
+    background: #f8f9fa; color: #222;
+  }
+  h1 { font-size: 1.4rem; text-align: center; margin-bottom: 0.5rem; }
+  .subtitle { text-align: center; color: #555; margin-bottom: 1.5rem; font-size: 0.95rem; }
+  input.num {
+    font-size: 1.3rem; padding: 8px 12px; width: 140px;
+    border: 2px solid #ccc; border-radius: 8px; text-align: right; font-family: inherit;
+  }
+  input.num:focus { outline: none; border-color: #0066cc; }
+  button {
+    font-size: 1.05rem; padding: 10px 20px; border: none; border-radius: 8px;
+    background: #0066cc; color: white; cursor: pointer; min-height: 44px; font-family: inherit;
+  }
+  button:disabled { background: #aaa; cursor: not-allowed; }
+  button.secondary { background: #555; }
+  button.secondary:disabled { background: #ccc; color: #f4f4f4; }
+  button.big { font-size: 1.3rem; padding: 14px 36px; }
+  button.link { background: none; color: #0066cc; padding: 6px 4px; font-size: 1rem; min-height: 0; }
+  button.link.solution { text-decoration: underline; text-underline-offset: 3px; color: #555; }
+  .step-box {
+    background: #fff3cd; border: 2px solid #ffc107; border-radius: 10px;
+    padding: 20px 16px; margin: 16px 0; font-size: 1.15rem; line-height: 1.5; text-align: center;
+  }
+  .step-box.gate { background: #e7f3ff; border: 3px solid #0066cc; }
+  .step-box.solution { background: #f1f3f5; border: 3px solid #6c757d; }
+  .input-area { margin-top: 12px; display: flex; gap: 16px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .input-area input.answer { font-size: 1.8rem; width: 120px; padding: 6px 10px; border: 2px solid #ccc; border-radius: 6px; text-align: center; font-family: inherit; }
+  .input-area input:focus { outline: none; border-color: #0066cc; }
+  .feedback { margin-top: 10px; font-weight: bold; font-size: 1.1rem; }
+  .feedback:empty { min-height: 0; margin: 0; }
+  .feedback.correct { color: #28a745; }
+  .feedback.wrong { color: #dc3545; }
+  .hint { color: #856404; font-size: 1rem; margin-top: 6px; }
+  .controls { display: flex; gap: 10px; justify-content: center; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  .progress { text-align: center; color: #666; margin-top: 8px; font-size: 0.9rem; }
+  .final-answer {
+    background: #d4edda; border: 2px solid #28a745; border-radius: 10px; padding: 16px;
+    text-align: center; font-size: 1.3rem; font-weight: bold; margin-top: 16px;
+  }
+  .problem-display {
+    background: white; border: 2px solid #ddd; border-radius: 10px;
+    padding: 12px; margin: 12px 0; overflow-x: auto;
+  }
+  .own { background: white; border: 2px solid #ddd; border-radius: 10px; padding: 14px 16px; margin-top: 8px; text-align: center; }
+  .own-title { font-weight: bold; font-size: 1.1rem; margin-bottom: 8px; }
+  .own-row { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; font-size: 1.2rem; }
+  .own-row input.num { width: 130px; }
+  .own-row input.num.small { width: 80px; }
+  .own-note { color: #666; font-size: 0.9rem; margin-top: 10px; }
+  .how { background: white; border: 2px solid #ddd; border-radius: 10px; padding: 12px 16px; margin-top: 14px; color: #444; font-size: 1rem; }
+  .how ol { margin: 6px 0 0; padding-left: 1.4em; }
+  .how li { margin: 3px 0; }
+
+  /* ===== Main screen ===== */
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .topbar button { padding: 8px 14px; font-size: 0.95rem; }
+  .ptitle { font-size: 1.3rem; font-weight: bold; text-align: center; }
+  .topbar-spacer { width: 70px; }
+  .loop { display: flex; justify-content: center; gap: 2px; flex-wrap: wrap; margin-top: 4px; font-size: 0.8rem; }
+  .loop span { color: #aaa; padding: 2px 6px; }
+  .loop span.on { color: #0066cc; font-weight: bold; text-decoration: underline; text-underline-offset: 4px; }
+  .loop i { color: #ccc; font-style: normal; align-self: center; }
+  .loop .boxno { color: #555; font-weight: bold; margin-left: 6px; }
+
+  /* ===== The box method diagram ===== */
+  .bm { display: flex; align-items: flex-start; justify-content: center; font-family: 'Courier New', monospace; font-weight: bold; margin: 0 auto; width: max-content; }
+  .bm-dv { text-align: right; padding-right: 0.35ch; height: 1.4em; line-height: 1.4em; margin-top: calc(1.5em + 2px + 0.15em); color: #222; }
+  .bm-col { display: flex; flex-direction: column; align-items: stretch; }
+  .bm-col + .bm-col .box { margin-left: -2px; }
+  .qslot {
+    height: 1.4em; min-height: 0; padding: 0; margin: 0 0.12ch 0.1em; font: inherit; background: none; color: #0066cc;
+    border: 2px dashed #c8d3de; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .qslot.filled { border-color: transparent; }
+  .qslot.lead { color: #8aa9c9; }
+  .qslot.target { border-color: #0066cc; background: #e7f3ff; animation: tpulse 1.1s ease-in-out infinite; }
+  .qslot.hl { background: #fff3cd; border: 2px solid #ffc107; }
+  .qslot:focus-visible { outline: 3px solid #0066cc; }
+  .box { border: 2px solid #222; background: white; padding: 0.15em 0 0.2em; position: relative; }
+  .box.active { border-color: #0066cc; box-shadow: 0 0 0 3px rgba(0,102,204,.25); z-index: 1; background: #f7fbff; }
+  .box.source { border-color: #d35400; z-index: 1; }
+  .box.dest { border-color: #0066cc; box-shadow: 0 0 0 3px rgba(0,102,204,.25); z-index: 2; background: #f7fbff; }
+  .brow { height: 1.4em; line-height: 1.4em; text-align: right; padding: 0 0.25ch 0 0.1ch; position: relative; white-space: nowrap; border-radius: 4px; }
+  .brow .minus { position: absolute; left: 0.1ch; font-size: 0.7em; color: #555; }
+  .brow.diff { border-top: 3px solid transparent; }
+  .brow.diff.lined { border-top-color: #222; }
+  .brow.target { box-shadow: inset 0 0 0 2px #0066cc; background: #e7f3ff; animation: tpulse 1.1s ease-in-out infinite; }
+  .brow.diff.target { border-top-color: #0066cc; }
+  .brow.hl, .hlspan { background: #fff3cd; box-shadow: inset 0 0 0 2px #ffc107; }
+  .up { color: #d35400; }
+  .up-target { display: inline-block; text-align: center; border: 2px dashed #0066cc; border-radius: 4px; color: #0066cc; cursor: pointer; line-height: 1.1em; font-size: 0.8em; margin-right: 0.1ch; background: #e7f3ff; animation: tpulse 1.1s ease-in-out infinite; vertical-align: middle; }
+  .brow.combine { background: #fde3cf; box-shadow: inset 0 0 0 2px #d35400; }
+  .brow .num.next { color: #d35400; animation: opulse 1s ease-in-out infinite; border-radius: 4px; }
+  .brow .num.gone { color: #c9a58a; }
+  .down-slot { height: 1.5em; margin-top: 0.2em; display: flex; align-items: center; justify-content: center; }
+  .down-target { visibility: hidden; height: 1.3em; min-height: 0; padding: 0 0.3ch; font: inherit; font-size: 0.75em; border: 2px dashed #adb5bd; border-radius: 6px; background: #fff; color: #6c757d; cursor: pointer; }
+  .down-target.show { visibility: visible; }
+  .bm-rem { height: 1.4em; line-height: 1.4em; padding-left: 0.6ch; white-space: nowrap; color: #0066cc; margin-top: 2px; }
+  .bm-rem.hide { visibility: hidden; }
+  .ghost { position: fixed; z-index: 50; pointer-events: none; font-family: 'Courier New', monospace; font-weight: bold; color: #d35400; background: #fde3cf; border-radius: 4px; transition: transform 0.9s cubic-bezier(.3,.7,.4,1); line-height: 1.4em; }
+  .bm-legend { text-align: center; color: #777; font-size: 0.85rem; margin-top: 6px; font-family: system-ui, sans-serif; }
+  .pop { animation: pop 0.5s ease-out; }
+  .appear { animation: appear 0.45s ease-out; }
+  @keyframes pop { from { transform: translateY(-14px) scale(1.4); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes appear { from { opacity: 0; transform: scale(1.3); } to { opacity: 1; transform: none; } }
+  @keyframes tpulse { 0%,100% { box-shadow: inset 0 0 0 2px #0066cc; } 50% { box-shadow: inset 0 0 0 3px #0066cc, 0 0 0 3px rgba(0,102,204,.25); } }
+  @keyframes opulse { 0%,100% { background: transparent; } 50% { background: #fde3cf; } }
+  @media (prefers-reduced-motion: reduce) { .pop, .appear, .qslot.target, .brow.target, .up-target, .num.next { animation: none; } .ghost { transition: none; } }
+
+  /* ===== Step panel ===== */
+  .ask { font-size: 1.4rem; margin: 0 0 6px; }
+  .ask b { color: #0066cc; font-size: 1.6rem; }
+  .sub { color: #555; font-size: 1.05rem; }
+  .tries { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
+  .try { display: inline-flex; align-items: center; gap: 6px; background: #fdecee; border: 1px solid #dc3545; color: #dc3545; border-radius: 8px; padding: 0 8px; font-weight: bold; font-size: 1rem; }
+  .mini { font-family: 'Courier New', monospace; font-size: 1.8rem; font-weight: bold; background: white; border: 1px solid #ddd; border-radius: 8px; padding: 10px 16px; display: inline-block; }
+  .mini .mrow { display: flex; justify-content: flex-end; align-items: center; gap: 10px; height: 2.1rem; }
+  .mini .mrow .opc { color: #555; width: 1ch; }
+  .mini .mline { border-top: 3px solid #222; margin: 4px 0 6px; }
+  .mini input { font-family: 'Courier New', monospace; font-size: 1.7rem; font-weight: bold; width: 5ch; padding: 2px 6px; border: 2px solid #ccc; border-radius: 6px; text-align: right; }
+  .mini input:focus { outline: none; border-color: #0066cc; }
+  button.check { font-size: 1.25rem; padding: 12px 28px; }
+  button.yn { font-size: 1.5rem; padding: 14px 40px; min-width: 130px; }
+  button.dir { font-size: 1.2rem; padding: 12px 22px; }
+  button.dir.downbtn { background: #6c757d; }
+  .mini-note { color: #777; font-size: 0.95rem; margin-top: 8px; }
+  .gate-head { font-size: 1.45rem; font-weight: bold; color: #0066cc; }
+  .gate-text { font-size: 1.3rem; margin: 6px 0 4px; }
+  .gate-check { display: flex; align-items: center; justify-content: center; gap: 12px; max-width: 360px; margin: 12px auto 0; padding: 12px 14px; background: white; border: 2px solid #0066cc; border-radius: 10px; cursor: pointer; font-size: 1.25rem; font-weight: bold; color: #0066cc; user-select: none; }
+  .gate-check:hover { background: #f2f8ff; }
+  .gate-check input { width: 32px; height: 32px; accent-color: #28a745; cursor: pointer; flex: none; }
+  .sol-head { font-size: 1.35rem; font-weight: bold; color: #444; }
+  .sol-text { font-size: 1.1rem; margin: 6px 0; color: #444; }
+  .hidden { display: none !important; }
+
+  @media (max-width: 480px) {
+    body { padding: 10px; }
+    .problem-display { padding: 8px 6px; }
+    .step-box { padding: 16px 10px; }
+    .ask { font-size: 1.2rem; } .ask b { font-size: 1.35rem; }
+    .gate-text { font-size: 1.15rem; }
+    .gate-check { font-size: 1.1rem; }
+    button.yn { padding: 12px 28px; min-width: 100px; }
+    button.dir { font-size: 1.05rem; padding: 10px 14px; }
+    .own-row input.num { width: 110px; }
+    .topbar-spacer { width: 40px; }
+    .loop .rep { display: none; }
+  }
+  @media (max-width: 360px) {
+    body { padding: 6px; }
+    .problem-display { padding: 6px 4px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= START SCREEN ================= -->
+<section id="startScreen">
+  <h1>Division Box Method</h1>
+  <p class="subtitle">✏️ Get your pencil and paper ready.</p>
+
+  <div class="own">
+    <div class="own-title">Type your division problem</div>
+    <div class="own-row">
+      <span>Divide</span>
+      <input class="num" id="customDividend" inputmode="numeric" autocomplete="off" aria-label="Number to divide" onkeydown="if(event.key==='Enter') startCustom()">
+      <span>÷</span>
+      <input class="num small" id="customDivisor" inputmode="numeric" autocomplete="off" aria-label="Divide by" onkeydown="if(event.key==='Enter') startCustom()">
+      <button id="goBtn" onclick="startCustom()">Go</button>
+    </div>
+    <div id="ownMsg" class="feedback wrong" aria-live="polite"></div>
+    <div class="own-note">Up to 6 digits ÷ up to 3 digits. Whole numbers only.</div>
+  </div>
+
+  <div class="how">
+    <b>Every box:</b> Divide → Multiply → Subtract → Bring Up → Repeat
+  </div>
+</section>
+
+<!-- ================= MAIN SCREEN ================= -->
+<section id="mainScreen" class="hidden">
+  <div class="topbar">
+    <button class="link" onclick="showStart()">← New</button>
+    <div class="ptitle" id="ptitle"></div>
+    <span class="topbar-spacer"></span>
+  </div>
+  <div class="loop" id="loop"></div>
+
+  <div class="problem-display" id="display"><div id="diagram"></div></div>
+  <div id="step" class="step-box" aria-live="polite"></div>
+  <div id="final" class="final-answer hidden"></div>
+  <div class="controls" id="controls">
+    <button id="backBtn" class="secondary" onclick="goBack()">← Back</button>
+    <button id="solBtn" class="link solution" onclick="showSolution()">Show me the whole solution</button>
+  </div>
+  <div id="progress" class="progress"></div>
+</section>
+
+<!-- ============ PURE LOGIC (tested by test.js; no DOM in here) ============ -->
+<script id="logic">
+function fmt(n) { return Number(n).toLocaleString("en-US"); }
+function stripTags(h) { return String(h).replace(/<[^>]+>/g, ""); }
+const PLACES = ["ones", "tens", "hundreds", "thousands"];
+
+/* ---------- input checking ---------- */
+function validateInput(dividendRaw, divisorRaw) {
+  const a = String(dividendRaw == null ? "" : dividendRaw).trim();
+  const b = String(divisorRaw == null ? "" : divisorRaw).trim();
+  const bad = (kind, msg) => ({ ok: false, kind, msg });
+  if (!a && !b) return bad("empty", "Type both numbers: the number to divide and the number to divide by.");
+  if (!a) return bad("emptyDividend", "Type the number to divide (the dividend) in the first box.");
+  if (!b) return bad("emptyDivisor", "Type the number to divide by (the divisor) in the second box.");
+  const clean = [];
+  for (const raw of [a, b]) {
+    if (/^[-−–]/.test(raw)) return bad("negative", "Use positive whole numbers only (no − sign).");
+    if (/[.]/.test(raw)) return bad("decimal", "Use whole numbers only. No decimal points in the box method.");
+    const c = /^\d{1,3}(,\d{3})+$/.test(raw) ? raw.replace(/,/g, "") : raw;
+    if (!/^\d+$/.test(c)) return bad("notDigits", "Use only the digits 0 to 9.");
+    clean.push(c.replace(/^0+(?=\d)/, ""));
+  }
+  const [A, B] = clean;
+  if (A === "0") return bad("zeroDividend", "The number to divide has to be at least 1.");
+  if (A.length > 6) return bad("dividendTooLong", "The number to divide can have up to 6 digits (999,999 at most).");
+  if (B === "0") return bad("zeroDivisor", "You can’t divide by 0. Pick a divisor from 1 to 999.");
+  if (B.length > 3) return bad("divisorTooLong", "The divisor can have up to 3 digits (999 at most).");
+  if (Number(B) > Number(A)) return bad("divisorBigger", "The divisor (" + fmt(B) + ") is bigger than the number you’re dividing (" + fmt(A) + "). In the box method, the divisor can’t be bigger than the dividend. Try a bigger dividend or a smaller divisor.");
+  return { ok: true, dividend: A, divisor: Number(B) };
+}
+
+/* ---------- the whole box-method plan for one problem ----------
+ * One box per dividend digit. Every box: divide → (paper) → multiply → (paper) → subtract → (paper)
+ * then bring up → (paper) for every box except the last. Last box: compare → remainder → (paper) → done.
+ */
+function buildSteps(dividendStr, d) {
+  const digits = String(dividendStr).split("").map(Number);
+  const n = digits.length;
+  const boxes = [], steps = [];
+  let carry = "";
+  for (let e = 0; e < n; e++) {
+    const top = carry + digits[e];
+    const partial = Number(top);
+    const q = Math.floor(partial / d), product = q * d, diff = partial - product;
+    const b = { e, digit: digits[e], carry, top, partial, q, product, diff };
+    boxes.push(b);
+    const base = { e, d, partial, top, q, product, diff, digit: digits[e], carry };
+    steps.push(Object.assign({ type: "divide" }, base));
+    steps.push(Object.assign({ type: "gate", kind: "quotient" }, base));
+    steps.push(Object.assign({ type: "multiply" }, base));
+    steps.push(Object.assign({ type: "gate", kind: "product" }, base));
+    steps.push(Object.assign({ type: "subtract" }, base));
+    steps.push(Object.assign({ type: "gate", kind: "diff" }, base));
+    if (e < n - 1) {
+      const newTop = String(diff) + digits[e + 1];
+      const bring = Object.assign({}, base, { nextDigit: digits[e + 1], newTop, newPartial: Number(newTop) });
+      steps.push(Object.assign({ type: "bring" }, bring));
+      steps.push(Object.assign({ type: "gate", kind: "bring" }, bring));
+      carry = String(diff);
+    }
+  }
+  const qDigits = boxes.map(b => b.q);
+  const quotient = Number(qDigits.join(""));
+  const remainder = boxes[n - 1].diff;
+  let leadZeros = 0;
+  while (leadZeros < n - 1 && qDigits[leadZeros] === 0) leadZeros++;
+  const last = { e: n - 1, d, r: remainder, quotient, qStr: String(quotient), leadZeros };
+  steps.push(Object.assign({ type: "compare" }, last));
+  steps.push(Object.assign({ type: "remainder" }, last));
+  steps.push(Object.assign({ type: "gate", kind: "final" }, last));
+  steps.push(Object.assign({ type: "done" }, last));
+  const gateIndex = {};
+  steps.forEach((s, i) => { if (s.type === "gate") gateIndex[s.kind + ":" + s.e] = i; });
+  let maxLen = 1;
+  boxes.forEach(b => { maxLen = Math.max(maxLen, b.top.length, String(b.product).length + 0.6, String(b.diff).length); });
+  return { dividend: String(dividendStr), divisor: d, n, digits, boxes, steps, gateIndex, qDigits, quotient, qStr: String(quotient), remainder, leadZeros, maxLen };
+}
+
+/* ---------- words the kid sees ---------- */
+function divideAsk(s) {
+  return "How many groups of <b>" + s.d + "</b> will get you as close as possible to <b>" + s.partial + "</b> without going over?";
+}
+function gateText(s) {
+  const box = "box " + (s.e + 1);
+  if (s.kind === "quotient") {
+    return "Write <b>" + s.q + "</b> at the top of " + box + ", right above the " + s.top + "." +
+      (s.q === 0 ? " (0 groups of " + s.d + " fit in " + s.partial + ".)" : "");
+  }
+  if (s.kind === "product") return "Write <b>" + s.product + "</b> inside " + box + ", right under the " + s.top + ". Line up the right sides.";
+  if (s.kind === "diff") return "Draw a line under the " + s.product + ". Write <b>" + s.diff + "</b> under the line, at the bottom of " + box + ".";
+  if (s.kind === "bring") {
+    return "Write the <b>" + s.diff + "</b> at the top of box " + (s.e + 2) + ", just to the left of the " + s.nextDigit +
+      ". Now the top of box " + (s.e + 2) + " says <b>" + s.newTop + "</b>." +
+      (s.diff === 0 ? " (" + s.newTop + " is the same as " + s.newPartial + ".)" : "");
+  }
+  if (s.kind === "final") {
+    let t = s.r > 0
+      ? "Write <b>R " + s.r + "</b> at the top, after the last box. Your answer is <b>" + s.qStr + " R " + s.r + "</b>."
+      : "No leftovers, so there is no R. Your answer is <b>" + s.qStr + "</b>.";
+    if (s.leadZeros === 1) t += " The 0 on top of box 1 is at the front, so we don’t say it.";
+    else if (s.leadZeros > 1) t += " The 0s on top of boxes 1 to " + s.leadZeros + " are at the front, so we don’t say them.";
+    return t;
+  }
+  return "";
+}
+function answerText(L) { return L.qStr + (L.remainder > 0 ? " R " + L.remainder : ""); }
+
+function parseWhole(raw) {
+  const t = String(raw == null ? "" : raw).trim().replace(/,/g, "");
+  return /^\d+$/.test(t) ? Number(t) : null;
+}
+// Kid subtracts each column "bigger minus smaller" instead of regrouping.
+function flipSubtract(a, b) {
+  const A = String(a), B = String(b).padStart(A.length, "0");
+  let out = "", place = -1;
+  for (let i = 0; i < A.length; i++) {
+    const x = +A[i], y = +B[i];
+    if (x < y && place < 0) place = A.length - 1 - i;
+    out += Math.abs(x - y);
+  }
+  return { value: Number(out), place };
+}
+function lowestBorrowPlace(a, b) {
+  const A = String(a), B = String(b).padStart(A.length, "0");
+  for (let i = A.length - 1; i >= 0; i--) if (+A[i] < +B[i]) return A.length - 1 - i;
+  return -1;
+}
+
+function checkDivide(s, raw) {
+  const v = parseWhole(raw);
+  if (v === null) return { ok: false, kind: "nan", msg: "Type a whole number, like 3." };
+  const product = v * s.d;
+  if (product > s.partial) return { ok: false, kind: "tooBig", v, product, msg: "That’s too many groups. " + v + " × " + s.d + " is " + product + ", which is bigger than " + s.partial + ". Try a smaller number." };
+  if ((v + 1) * s.d <= s.partial) return { ok: false, kind: "tooSmall", v, product, msg: "You can take more groups. " + v + " × " + s.d + " is " + product + ", which still fits in " + s.partial + ". Try a larger number." };
+  return { ok: true, kind: "right", v, msg: v === 0 ? "Right! 0 groups of " + s.d + " fit in " + s.partial + "." : "Correct!" };
+}
+function checkMultiply(s, raw, tries) {
+  const v = parseWhole(raw);
+  if (v === null) return { ok: false, kind: "nan", msg: "Type a whole number." };
+  if (v === s.product) return { ok: true, kind: "right", msg: "Correct!" };
+  let r;
+  if (v === s.q + s.d && s.q + s.d !== s.product) r = { kind: "added", msg: "It looks like you added. Multiply means " + s.q + " groups of " + s.d + ": " + s.q + " × " + s.d + "." };
+  else if (s.q > 0 && (v === (s.q + 1) * s.d || v === (s.q - 1) * s.d)) {
+    const k = v / s.d;
+    r = { kind: "offByGroup", msg: "That’s " + k + " group" + (k === 1 ? "" : "s") + " of " + s.d + ". You need " + s.q + " groups of " + s.d + "." };
+  } else r = { kind: "wrong", msg: "Not quite. " + s.q + " × " + s.d + " means " + s.q + " groups of " + s.d + ". Try again." };
+  if ((tries || 0) >= 1) {
+    if (s.q === 0) r.hint = "Hint: any number × 0 is 0.";
+    else if (s.q === 1) r.hint = "Hint: 1 group of a number is just that number.";
+    else if (s.d >= 10) {
+      const p = String(s.d), top = Number(p[0]) * Math.pow(10, p.length - 1), rest = s.d - top;
+      r.hint = rest > 0 ? "Hint: break it apart. Do " + s.q + " × " + top + " and " + s.q + " × " + rest + ", then add them." : "Hint: do " + s.q + " × " + p[0] + ", then put the zeros back on.";
+    } else r.hint = "Hint: count by " + s.d + "s, " + s.q + " times.";
+  }
+  return Object.assign({ ok: false }, r);
+}
+function checkSubtract(s, raw, tries) {
+  const v = parseWhole(raw);
+  if (v === null) return { ok: false, kind: "nan", msg: "Type a whole number." };
+  if (v === s.diff) return { ok: true, kind: "right", msg: "Correct!" };
+  let r;
+  const flip = flipSubtract(s.partial, s.product);
+  const delta = v - s.diff;
+  if (s.product > 0 && v === s.partial + s.product) r = { kind: "added", msg: "It looks like you added. Subtract means take away: " + s.partial + " − " + s.product + "." };
+  else if (flip.place >= 0 && v === flip.value) {
+    const lp = lowestBorrowPlace(s.partial, s.product), A = String(s.partial), B = String(s.product).padStart(A.length, "0");
+    const top = A[A.length - 1 - lp], bot = B[B.length - 1 - lp];
+    r = { kind: "backwards", msg: "Careful! In the " + PLACES[lp] + " place you can’t take " + bot + " away from " + top + ", so don’t flip it to " + bot + " − " + top + ". Regroup (borrow) from the next place instead." };
+  } else if ([10, 100, 1000].includes(Math.abs(delta))) r = { kind: "regroup", msg: "So close! Check your regrouping. When you borrow, the place you borrow from goes down by 1." };
+  else if (v > s.partial) r = { kind: "tooBig", msg: "That’s bigger than " + s.partial + ". Taking away should give you a smaller number." };
+  else r = { kind: "wrong", msg: "Not quite. Start with the ones place. Regroup if you need to." };
+  if ((tries || 0) >= 1 && r.kind === "wrong") r.hint = "Hint: you can check it by adding. Your answer + " + s.product + " should make " + s.partial + ".";
+  return Object.assign({ ok: false }, r);
+}
+function checkRemainder(s, raw) {
+  const v = parseWhole(raw);
+  if (v === null) return { ok: false, kind: "nan", msg: "Type a whole number." };
+  if (v === s.r) return { ok: true, kind: "right", msg: s.r === 0 ? "Right! Nothing is left over." : "Correct!" };
+  return { ok: false, kind: "wrong", msg: "Look at the very bottom of the last box. That number is what’s left over." };
+}
+
+/* ---------- one run through a problem (the step machine) ---------- */
+function createRun(dividendStr, d) {
+  const L = buildSteps(dividendStr, d);
+  const R = {
+    L, idx: 0, attempts: {}, solutionShown: false, finished: false, independent: false, lastOk: null,
+    step() { return L.steps[this.idx]; },
+    advance() {
+      if (this.idx < L.steps.length - 1) this.idx++;
+      if (this.step().type === "done") { this.finished = true; this.independent = !this.solutionShown; }
+    },
+    blocked() {
+      const s = this.step();
+      if (this.solutionShown) return { ok: false, kind: "solution", msg: "The solution is showing. Start the problem again to work it yourself." };
+      if (s.type === "gate") return { ok: false, kind: "gate", msg: "First check the box: “I wrote this on my paper.”" };
+      return null;
+    },
+    submit(raw) {
+      const b = this.blocked(); if (b) return b;
+      const s = this.step(), tries = this.attempts[this.idx] || [];
+      let r;
+      if (s.type === "divide") r = checkDivide(s, raw);
+      else if (s.type === "multiply") r = checkMultiply(s, raw, tries.length);
+      else if (s.type === "subtract") r = checkSubtract(s, raw, tries.length);
+      else if (s.type === "remainder") r = checkRemainder(s, raw);
+      else return { ok: false, kind: "wrongState", msg: "" };
+      if (r.ok) { this.lastOk = r.msg; this.advance(); }
+      else if (r.kind !== "nan") { tries.push(r); this.attempts[this.idx] = tries; }
+      return r;
+    },
+    tapSlot(i) {
+      const s = this.step();
+      if (this.solutionShown || s.type !== "divide") return { ok: false, kind: "ignore", msg: "" };
+      if (i === s.e) return { ok: true, kind: "focus", msg: "" };
+      return { ok: false, kind: "wrongBox", msg: "That’s the top of box " + (i + 1) + ". Right now we’re working in box " + (s.e + 1) + ", the blue box with " + s.top + " at the top. Your answer goes above box " + (s.e + 1) + "." };
+    },
+    bring(dir) {
+      const b = this.blocked(); if (b) return b;
+      const s = this.step();
+      if (s.type !== "bring") return { ok: false, kind: "wrongState", msg: "" };
+      if (dir !== "up") {
+        const r = { ok: false, kind: "down", msg: "In the box method we bring the leftover number up into the next box, not down. Move the " + s.diff + " up to the top of box " + (s.e + 2) + ", next to the " + s.nextDigit + "." };
+        (this.attempts[this.idx] = this.attempts[this.idx] || []).push(r);
+        return r;
+      }
+      this.lastOk = "Yes! The " + s.diff + " goes up into box " + (s.e + 2) + ".";
+      this.advance();
+      return { ok: true, kind: "up", msg: this.lastOk };
+    },
+    paper(checked) {
+      if (this.solutionShown) return false;
+      if (this.step().type !== "gate" || !checked) return false;
+      this.lastOk = null;
+      this.advance();
+      return true;
+    },
+    yn(ans) {
+      const b = this.blocked(); if (b) return b;
+      const s = this.step();
+      if (s.type !== "compare") return { ok: false, kind: "wrongState", msg: "" };
+      const smaller = s.r < s.d;
+      if ((ans === "yes") === smaller) {
+        this.lastOk = null;
+        this.advance();
+        return { ok: true, kind: "right", msg: "" };
+      }
+      return { ok: false, kind: "wrong", msg: "Look again. Compare " + s.r + " and " + s.d + ". Which one is smaller?" };
+    },
+    showSolution() {
+      if (this.finished) return false;
+      this.solutionShown = true; this.independent = false;
+      return true;
+    },
+    back() {
+      if (this.solutionShown || this.idx === 0 || this.finished) return false;
+      delete this.attempts[this.idx];
+      this.idx--;
+      delete this.attempts[this.idx];
+      this.lastOk = null;
+      return true;
+    },
+    visible(kind, e) {
+      if (this.solutionShown) return true;
+      const gi = L.gateIndex[kind + ":" + e];
+      return gi !== undefined && this.idx >= gi;
+    },
+  };
+  return R;
+}
+
+if (typeof module !== "undefined") module.exports = { validateInput, buildSteps, divideAsk, gateText, answerText, checkDivide, checkMultiply, checkSubtract, checkRemainder, createRun, flipSubtract, stripTags, fmt };
+</script>
+
+<!-- ============ UI ============ -->
+<script>
+let RUN = null, gateLock = false, animBring = -1;
+const $ = id => document.getElementById(id);
+
+function showStart() {
+  $("mainScreen").classList.add("hidden");
+  $("startScreen").classList.remove("hidden");
+  $("ownMsg").textContent = "";
+  $("customDividend").focus();
+}
+function startCustom() {
+  const v = validateInput($("customDividend").value, $("customDivisor").value);
+  if (!v.ok) { $("ownMsg").textContent = v.msg; return; }
+  $("ownMsg").textContent = "";
+  begin(v.dividend, v.divisor);
+}
+function begin(A, d) {
+  RUN = createRun(A, d);
+  gateLock = false; animBring = -1;
+  $("startScreen").classList.add("hidden");
+  $("mainScreen").classList.remove("hidden");
+  $("ptitle").textContent = fmt(A) + " ÷ " + d;
+  render();
+}
+function restartSame() { begin(RUN.L.dividend, RUN.L.divisor); }
+
+/* ---------- actions ---------- */
+function submitAnswer() {
+  const inp = $("answerInput");
+  const before = RUN.idx;
+  const r = RUN.submit(inp ? inp.value : "");
+  if (r.ok) { render(); return; }
+  if (RUN.step().type === "divide" && r.kind !== "nan") render();
+  showFeedback(r);
+  const again = $("answerInput"); if (again && RUN.idx === before && r.kind !== "nan") { again.select(); }
+}
+function showFeedback(r) {
+  const fb = $("feedback");
+  if (!fb || !r.msg) return;
+  fb.className = "feedback wrong";
+  fb.innerHTML = r.msg + (r.hint ? '<div class="hint">' + r.hint + "</div>" : "");
+}
+function tapSlot(i) {
+  const r = RUN.tapSlot(i);
+  if (r.kind === "focus") { const a = $("answerInput"); if (a) a.focus(); return; }
+  if (r.kind === "wrongBox") { showFeedback(r); const a = $("answerInput"); if (a) a.focus({ preventScroll: true }); }
+}
+function bringTo(dir) {
+  const r = RUN.bring(dir);
+  if (r.ok) { animBring = RUN.step().e; render(); return; }
+  showFeedback(r);
+}
+function answerCompare(ans) {
+  const r = RUN.yn(ans);
+  if (r.ok) { render(); return; }
+  showFeedback(r);
+}
+function gateTapped(cb) {
+  if (!cb.checked || gateLock) return;
+  gateLock = true;
+  setTimeout(() => { gateLock = false; RUN.paper(true); render(); }, 300);
+}
+function goBack() { if (RUN.back()) { gateLock = false; render(); } }
+function showSolution() { if (RUN.showSolution()) render(); }
+
+/* ---------- diagram ---------- */
+function fitFont() {
+  const L = RUN.L;
+  const totalCh = (String(L.divisor).length + 0.4) + L.n * (L.maxLen + 0.9) + (L.remainder > 0 ? String(L.remainder).length + 2.8 : 0.4);
+  const W = $("display").clientWidth - 10;
+  return Math.max(12, Math.min(40, Math.floor(W / (totalCh * 0.6))));
+}
+function renderDiagram() {
+  const L = RUN.L, s = RUN.step(), sol = RUN.solutionShown, V = (k, e) => RUN.visible(k, e);
+  const isGate = (kind, e) => !sol && s.type === "gate" && s.kind === kind && s.e === e;
+  const boxCh = L.maxLen + 0.9;
+  let h = '<div class="bm" style="font-size:' + fitFont() + 'px">';
+  h += '<div class="bm-dv" aria-label="divisor">' + L.divisor + "</div>";
+  L.boxes.forEach((b, e) => {
+    const working = !sol && s.type !== "done" && s.e === e && s.type !== "bring" && !(s.type === "gate" && s.kind === "bring");
+    const bringSrc = !sol && (s.type === "bring" || (s.type === "gate" && s.kind === "bring")) && s.e === e;
+    const bringDst = !sol && (s.type === "bring" || (s.type === "gate" && s.kind === "bring")) && s.e === e - 1;
+    // quotient slot
+    let sc = "qslot", st = "";
+    if (V("quotient", e)) {
+      sc += " filled"; st = String(b.q);
+      if (RUN.finished || sol) { if (e < L.leadZeros) sc += " lead"; }
+      if (isGate("quotient", e)) sc += " hl pop";
+    } else if (!sol && s.type === "divide" && s.e === e) { sc += " target"; st = "?"; }
+    h += '<div class="bm-col" data-e="' + e + '" style="width:' + boxCh + 'ch">';
+    h += '<button class="' + sc + '" data-e="' + e + '" aria-label="Top of box ' + (e + 1) + '" onclick="tapSlot(' + e + ')">' + st + "</button>";
+    h += '<div class="box' + (working ? " active" : "") + (bringSrc ? " source" : "") + (bringDst ? " dest" : "") + '">';
+    // top row: brought-up digits + the dividend digit
+    let top = "";
+    if (e > 0 && V("bring", e - 1)) top += '<span class="up' + (animBring === e - 1 ? " landing" : "") + '">' + b.carry + "</span>";
+    else if (e > 0 && !sol && s.type === "bring" && s.e === e - 1) top += '<span class="up-target" role="button" tabindex="0" aria-label="Up: top of box ' + (e + 1) + '" onclick="bringTo(\'up\')" style="width:' + b.carry.length + 'ch">⬆</span>';
+    top += '<span class="dg">' + b.digit + "</span>";
+    const topCls = "brow top" + (isGate("bring", e - 1) ? " combine" : "");
+    h += '<div class="' + topCls + '">' + top + "</div>";
+    // product row
+    let pc = "brow prod", pt = "";
+    if (V("product", e)) { pt = '<span class="minus">−</span><span class="num">' + b.product + "</span>"; if (isGate("product", e)) pc += " hl appear"; }
+    else if (!sol && s.type === "multiply" && s.e === e) pc += " target";
+    h += '<div class="' + pc + '">' + pt + "</div>";
+    // difference row
+    let dc = "brow diff", dt = "";
+    if (V("diff", e)) {
+      dc += " lined";
+      let nc = "num";
+      if (!sol && s.type === "bring" && s.e === e) nc += " next";
+      else if (e < L.n - 1 && V("bring", e)) nc += " gone";
+      dt = '<span class="' + nc + '">' + b.diff + "</span>";
+      if (isGate("diff", e)) dc += " hl appear";
+    } else if (!sol && s.type === "subtract" && s.e === e) dc += " target";
+    h += '<div class="' + dc + '">' + dt + "</div>";
+    h += "</div>";
+    const showDown = !sol && s.type === "bring" && s.e === e - 1;
+    h += '<div class="down-slot"><button class="down-target' + (showDown ? " show" : "") + '" tabindex="' + (showDown ? 0 : -1) + '" aria-label="Down: below box ' + (e + 1) + '" onclick="bringTo(\'down\')">⬇</button></div>';
+    h += "</div>";
+  });
+  if (L.remainder > 0) {
+    const vis = V("final", L.n - 1);
+    h += '<div class="bm-rem' + (vis ? "" : " hide") + (isGate("final", L.n - 1) ? " hlspan pop" : "") + '">R ' + L.remainder + "</div>";
+  }
+  h += "</div>";
+  $("diagram").innerHTML = h;
+}
+
+function runBringAnimation(e) {
+  const src = document.querySelector('.bm-col[data-e="' + e + '"] .diff .num');
+  const dst = document.querySelector('.bm-col[data-e="' + (e + 1) + '"] .up');
+  const row = document.querySelector('.bm-col[data-e="' + (e + 1) + '"] .top');
+  if (!src || !dst) return;
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) { dst.classList.add("pop"); return; }
+  const a = src.getBoundingClientRect(), b = dst.getBoundingClientRect();
+  const g = document.createElement("span");
+  g.className = "ghost"; g.id = "ghost"; g.textContent = src.textContent;
+  g.style.left = a.left + "px"; g.style.top = a.top + "px";
+  g.style.fontSize = getComputedStyle(src).fontSize;
+  dst.style.visibility = "hidden";
+  document.body.appendChild(g);
+  void g.offsetWidth;
+  g.style.transform = "translate(" + (b.left - a.left) + "px," + (b.top - a.top) + "px)";
+  let doneOnce = false;
+  const finish = () => {
+    if (doneOnce) return; doneOnce = true;
+    g.remove(); dst.style.visibility = ""; dst.classList.add("pop");
+    if (row) row.classList.add("landed");
+  };
+  g.addEventListener("transitionend", finish);
+  setTimeout(finish, 1100);
+}
+
+/* ---------- step panel ---------- */
+function renderLoop() {
+  const s = RUN.step(), L = RUN.L;
+  if (RUN.solutionShown || s.type === "done") { $("loop").innerHTML = ""; return; }
+  let phase = s.type === "gate" ? { quotient: "divide", product: "multiply", diff: "subtract", bring: "bring", final: "remainder" }[s.kind] : s.type;
+  if (phase === "compare") phase = "remainder";
+  const lastBox = s.e === L.n - 1;
+  const names = [["divide", "Divide"], ["multiply", "Multiply"], ["subtract", "Subtract"], lastBox ? ["remainder", "Remainder"] : ["bring", "Bring Up"]];
+  let h = names.map(([k, t]) => '<span class="' + (phase === k ? "on" : "") + '">' + t + "</span>").join("<i>→</i>");
+  if (!lastBox) h += '<i class="rep">→</i><span class="rep">Repeat</span>';
+  const boxNo = phase === "bring" ? s.e + 1 : s.e + 1;
+  h += '<span class="boxno">Box ' + boxNo + " of " + L.n + "</span>";
+  $("loop").innerHTML = h;
+}
+function render() {
+  const s = RUN.step(), L = RUN.L, sol = RUN.solutionShown;
+  renderDiagram();
+  renderLoop();
+  const box = $("step");
+  let h = "";
+  const checkBtn = '<button class="check" onclick="submitAnswer()">Check</button>';
+  const input = label => '<input id="answerInput" class="answer" inputmode="numeric" autocomplete="off" aria-label="' + label + '" onkeydown="if(event.key===\'Enter\') submitAnswer()">';
+  if (sol) {
+    h += '<div class="sol-head">👀 Here is the whole solution</div>';
+    h += '<div class="sol-text"><b>' + fmt(L.dividend) + " ÷ " + L.divisor + " = " + answerText(L) + "</b></div>";
+    h += '<div class="sol-text" id="solNote">This one doesn’t count as solved on your own. Compare it with your paper, then try it again yourself.</div>';
+    h += '<div class="input-area"><button id="retryBtn" onclick="restartSame()">Try it again myself</button><button class="secondary" onclick="showStart()">New problem</button></div>';
+  } else if (s.type === "divide") {
+    h += '<div class="ask">' + divideAsk(s) + "</div>";
+    h += '<div class="sub">Your answer goes on top of box ' + (s.e + 1) + " (the blue box).</div>";
+    h += '<div class="input-area">' + input("How many groups") + checkBtn + "</div>";
+    const tries = RUN.attempts[RUN.idx] || [];
+    if (tries.length) h += '<div class="tries">' + tries.map(t => '<span class="try" title="' + (t.kind === "tooBig" ? "too many" : "too few") + '">' + t.v + " " + (t.kind === "tooBig" ? "↓" : "↑") + " ✗</span>").join("") + "</div>";
+    h += '<div id="feedback" class="feedback"></div>';
+  } else if (s.type === "multiply" || s.type === "subtract") {
+    const mul = s.type === "multiply";
+    const topN = mul ? s.d : s.partial, op = mul ? "×" : "−", bot = mul ? s.q : s.product;
+    h += '<div class="ask">' + (mul ? "Multiply: <b>" + s.q + "</b> groups of <b>" + s.d + "</b>" : "Subtract: <b>" + s.partial + " − " + s.product + "</b>") + "</div>";
+    h += '<div class="input-area"><div class="mini"><div class="mrow"><span>' + topN + '</span></div><div class="mrow"><span class="opc">' + op + "</span><span>" + bot + '</span></div><div class="mline"></div><div class="mrow"><input id="answerInput" inputmode="numeric" autocomplete="off" aria-label="' + (mul ? "Product" : "Difference") + '" onkeydown="if(event.key===\'Enter\') submitAnswer()"></div></div>' + checkBtn + "</div>";
+    h += '<div id="feedback" class="feedback"></div>';
+  } else if (s.type === "bring") {
+    h += '<div class="ask">Where does the leftover <b>' + s.diff + "</b> go?</div>";
+    h += '<div class="sub">Tap an arrow here or a dashed spot in the boxes.</div>';
+    h += '<div class="input-area"><button id="upBtn" class="dir" onclick="bringTo(\'up\')">⬆ Up into box ' + (s.e + 2) + '</button><button id="downBtn" class="dir downbtn" onclick="bringTo(\'down\')">⬇ Down below box ' + (s.e + 2) + "</button></div>";
+    h += '<div id="feedback" class="feedback"></div>';
+  } else if (s.type === "compare") {
+    h += '<div class="ask">Is the final number smaller than the divisor?</div>';
+    h += '<div class="sub">The final number is the <b>' + s.r + "</b> at the bottom of box " + (s.e + 1) + ". The divisor is <b>" + s.d + "</b>.</div>";
+    h += '<div class="input-area"><button class="yn" id="yesBtn" onclick="answerCompare(\'yes\')">Yes</button><button class="yn" id="noBtn" onclick="answerCompare(\'no\')">No</button></div>';
+    h += '<div id="feedback" class="feedback"></div>';
+  } else if (s.type === "remainder") {
+    h += '<div class="ask">How many are left over? That’s your <b>remainder</b>.</div>';
+    h += '<div class="input-area">' + input("Remainder") + checkBtn + "</div>";
+    h += '<div id="feedback" class="feedback"></div>';
+  } else if (s.type === "gate") {
+    if (RUN.lastOk) h += '<div class="feedback correct" style="margin:0 0 8px">' + RUN.lastOk + "</div>";
+    h += '<div class="gate-head">✏️ Write it on your paper</div><div class="gate-text" id="gateText">' + gateText(s) + "</div>";
+    h += '<label class="gate-check"><input type="checkbox" id="gateBox" onchange="gateTapped(this)"> I wrote this on my paper</label>';
+  }
+  box.innerHTML = h;
+  box.classList.toggle("hidden", s.type === "done" && !sol);
+  box.classList.toggle("gate", s.type === "gate" && !sol);
+  box.classList.toggle("solution", sol);
+
+  const fin = $("final");
+  if (s.type === "done" && !sol) {
+    fin.classList.remove("hidden");
+    fin.innerHTML = '<div style="font-size:1rem;font-weight:normal;margin-bottom:6px">🎉 You did it on your own! Does your paper match?</div><div style="font-size:1.6rem" id="answerLine">' + fmt(L.dividend) + " ÷ " + L.divisor + " = " + answerText(L) + '</div><div class="controls" style="margin-top:14px"><button id="nextBtn" class="big" onclick="showStart()">New problem →</button></div>';
+  } else fin.classList.add("hidden");
+
+  $("backBtn").disabled = RUN.idx === 0 || sol || s.type === "done";
+  $("controls").classList.toggle("hidden", sol || s.type === "done");
+  $("progress").textContent = sol || s.type === "done" ? "" : "Step " + (RUN.idx + 1) + " of " + (L.steps.length - 1);
+
+  if (animBring >= 0 && s.type === "gate" && s.kind === "bring") runBringAnimation(animBring);
+  animBring = -1;
+
+  const focusEl = $("answerInput") || $("gateBox") || $("upBtn") || $("yesBtn") || $("nextBtn") || $("retryBtn");
+  if (focusEl) focusEl.focus({ preventScroll: true });
+  const target = s.type === "done" && !sol ? fin : $("step");
+  if (target.getBoundingClientRect().bottom > window.innerHeight) target.scrollIntoView({ block: "end", behavior: "smooth" });
+}
+window.addEventListener("resize", () => { if (RUN && !$("mainScreen").classList.contains("hidden")) renderDiagram(); });
+</script>
+</body>
+</html>
